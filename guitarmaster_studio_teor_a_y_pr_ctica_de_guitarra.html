@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GuitarMaster Studio — Teoría Musical y Práctica</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for crisp musical & UI icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        studio: {
+                            950: '#09090b',
+                            900: '#121215',
+                            850: '#18181c',
+                            800: '#27272a',
+                            700: '#3f3f46',
+                            amber: '#f59e0b',
+                            emerald: '#10b981'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for Fretboard & Studio feel */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #121215;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #f59e0b;
+        }
+        /* Subtle wood texture gradient for fretboard */
+        .fretboard-wood {
+            background: linear-gradient(180deg, #241914 0%, #1c130f 50%, #140d0a 100%);
+        }
+        .string-shadow {
+            box-shadow: 0 2px 3px rgba(0, 0, 0, 0.8);
+        }
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 15px rgba(245, 158, 11, 0.7); }
+            50% { transform: scale(1.18); box-shadow: 0 0 25px rgba(245, 158, 11, 1); }
+        }
+        .note-active-play {
+            animation: pulseGlow 0.4s ease-in-out;
+            background-color: #ffffff !important;
+            color: #09090b !important;
+            border-color: #f59e0b !important;
+            z-index: 30;
+        }
+    </style>
+</head>
+<body class="bg-studio-950 text-zinc-100 font-sans min-h-screen flex flex-col selection:bg-amber-500 selection:text-zinc-950">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-studio-900 border-b border-zinc-800 sticky top-0 z-40 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+                <!-- Brand -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-md shadow-amber-500/20">
+                            <i class="fa-solid fa-guitar text-zinc-950 text-xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+                                GuitarMaster <span class="text-amber-500">Studio</span>
+                            </h1>
+                            <p class="text-xs text-zinc-400">Laboratorio Interactivo de Teoría y Oído</p>
+                        </div>
+                    </div>
+                    <!-- Audio Tone Selector -->
+                    <div class="flex md:hidden items-center gap-2">
+                        <button id="audio-unlock-btn-mobile" onclick="AudioEngine.init()" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-amber-400 border border-amber-500/30 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5">
+                            <i class="fa-solid fa-volume-high"></i> Audio
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="flex overflow-x-auto no-scrollbar gap-1.5 bg-studio-950 p-1.5 rounded-xl border border-zinc-800/80">
+                    <button onclick="switchTab('fretboard')" id="tab-fretboard" class="nav-tab active flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap bg-amber-500 text-zinc-950 shadow">
+                        <i class="fa-solid fa-grip-lines"></i> Diapasón y Escalas
+                    </button>
+                    <button onclick="switchTab('circle')" id="tab-circle" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-zinc-400 hover:text-white hover:bg-zinc-800">
+                        <i class="fa-solid fa-circle-nodes"></i> Círculo de Quintas
+                    </button>
+                    <button onclick="switchTab('chords')" id="tab-chords" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-zinc-400 hover:text-white hover:bg-zinc-800">
+                        <i class="fa-solid fa-layer-group"></i> Escalas de Acordes
+                    </button>
+                    <button onclick="switchTab('ear')" id="tab-ear" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-zinc-400 hover:text-white hover:bg-zinc-800">
+                        <i class="fa-solid fa-ear-listen"></i> Entrenamiento Auditivo
+                    </button>
+                </nav>
+
+                <!-- Global Guitar Tone Control -->
+                <div class="hidden md:flex items-center gap-2 bg-studio-950 px-3 py-1.5 rounded-xl border border-zinc-800">
+                    <i class="fa-solid fa-wave-square text-amber-500 text-xs"></i>
+                    <span class="text-xs text-zinc-400">Timbre:</span>
+                    <select id="guitar-tone-select" onchange="AudioEngine.setTone(this.value)" class="bg-transparent text-xs font-semibold text-zinc-200 focus:outline-none cursor-pointer">
+                        <option value="acoustic" class="bg-zinc-900">Acústica (Nylon/Acero)</option>
+                        <option value="electric" class="bg-zinc-900">Eléctrica Limpia (Jazz/Funk)</option>
+                        <option value="overdrive" class="bg-zinc-900">Eléctrica Cálida (Crunch)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner (Replaces alert) -->
+    <div id="studio-toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-zinc-900 border border-amber-500/50 text-zinc-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+            <i id="toast-icon" class="fa-solid fa-circle-info text-amber-500"></i>
+            <span id="toast-msg" class="text-sm font-medium">Mensaje del estudio</span>
+        </div>
+    </div>
+
+    <!-- Main Workspace Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- =================================================================== -->
+        <!-- MODULE 1: DIAPASÓN Y ESCALAS (FRETBOARD & SCALES)                   -->
+        <!-- =================================================================== -->
+        <section id="module-fretboard" class="module-section space-y-6">
+            <!-- Control Bar -->
+            <div class="bg-studio-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                    <!-- Root Selector -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Tónica (Root)</label>
+                        <select id="fb-root-select" onchange="FretboardModule.update()" class="w-full bg-studio-950 border border-zinc-700 text-white rounded-xl px-3 py-2.5 text-sm font-semibold focus:border-amber-500 focus:outline-none">
+                        </select>
+                    </div>
+
+                    <!-- Scale Selector -->
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Escala / Modo</label>
+                        <select id="fb-scale-select" onchange="FretboardModule.update()" class="w-full bg-studio-950 border border-zinc-700 text-white rounded-xl px-3 py-2.5 text-sm font-semibold focus:border-amber-500 focus:outline-none">
+                        </select>
+                    </div>
+
+                    <!-- View Toggle: Notes vs Intervals -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Visualización</label>
+                        <div class="grid grid-cols-2 bg-studio-950 p-1 rounded-xl border border-zinc-700">
+                            <button id="fb-view-notes" onclick="FretboardModule.setDisplayMode('notes')" class="py-1.5 text-xs font-bold rounded-lg bg-amber-500 text-zinc-950 transition">Notas</button>
+                            <button id="fb-view-intervals" onclick="FretboardModule.setDisplayMode('intervals')" class="py-1.5 text-xs font-bold rounded-lg text-zinc-400 hover:text-white transition">Intervalos</button>
+                        </div>
+                    </div>
+
+                    <!-- Play Scale Controls -->
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between text-xs text-zinc-400">
+                            <span class="font-semibold uppercase tracking-wider">Tempo</span>
+                            <span id="fb-bpm-val" class="font-mono text-amber-400 font-bold">110 BPM</span>
+                        </div>
+                        <input id="fb-bpm-slider" type="range" min="60" max="200" value="110" oninput="document.getElementById('fb-bpm-val').textContent = this.value + ' BPM'" class="w-full accent-amber-500 cursor-pointer h-1.5 bg-zinc-800 rounded-lg">
+                    </div>
+                </div>
+
+                <!-- Scale Info & Playback Strip -->
+                <div class="mt-5 pt-4 border-t border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs text-zinc-400 font-medium">Fórmula:</span>
+                        <div id="fb-formula-badges" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <button id="fb-play-btn" onclick="FretboardModule.togglePlayScale()" class="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 transition shadow-lg shadow-emerald-500/20">
+                            <i class="fa-solid fa-play"></i> <span>Reproducir Escala</span>
+                        </button>
+                        <button onclick="FretboardModule.playRootChord()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl flex items-center gap-2 border border-zinc-700 transition">
+                            <i class="fa-solid fa-music text-amber-500"></i> Acorde Tónica
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Fretboard Container -->
+            <div class="bg-studio-900 border border-zinc-800 rounded-2xl p-4 sm:p-6 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold text-zinc-300 flex items-center gap-2">
+                        <i class="fa-solid fa-hand-pointer text-amber-500"></i> Haz clic en cualquier traste para escuchar la nota
+                    </h2>
+                    <div class="flex items-center gap-4 text-xs">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Tónica (R)</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Nota de Escala</span>
+                    </div>
+                </div>
+
+                <!-- Scrollable Fretboard Wrapper -->
+                <div class="overflow-x-auto pb-3">
+                    <div id="fretboard-wrapper" class="min-w-[880px] select-none">
+                        <!-- Fret Numbers Top -->
+                        <div id="fret-numbers-row" class="grid grid-cols-[56px_repeat(15,minmax(52px,1fr))] mb-1.5 text-center font-mono text-xs text-zinc-500 font-bold">
+                        </div>
+                        <!-- Guitar Neck -->
+                        <div id="fretboard-grid" class="fretboard-wood rounded-xl border-2 border-zinc-700/80 relative overflow-hidden shadow-inner">
+                        </div>
+                        <!-- Fret Dots Bottom -->
+                        <div id="fret-dots-row" class="grid grid-cols-[56px_repeat(15,minmax(52px,1fr))] mt-2 text-center">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- MODULE 2: CÍRCULO DE QUINTAS INTERACTIVO (CIRCLE OF FIFTHS)          -->
+        <!-- =================================================================== -->
+        <section id="module-circle" class="module-section hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Left: Interactive SVG Circle of Fifths -->
+                <div class="lg:col-span-6 bg-studio-900 border border-zinc-800 rounded-2xl p-5 shadow-xl flex flex-col items-center">
+                    <div class="w-full flex items-center justify-between mb-2">
+                        <div>
+                            <h2 class="text-base font-bold text-white">Círculo de Quintas</h2>
+                            <p class="text-xs text-zinc-400">Selecciona una tonalidad Mayor (exterior) o Menor (interior)</p>
+                        </div>
+                        <span id="cof-signature-badge" class="px-3 py-1 rounded-full bg-zinc-800 border border-amber-500/40 text-amber-400 font-mono text-xs font-bold">
+                            0 Alteraciones
+                        </span>
+                    </div>
+
+                    <!-- SVG Diagram -->
+                    <div class="w-full max-w-[440px] aspect-square my-2 relative">
+                        <svg id="cof-svg" viewBox="0 0 420 420" class="w-full h-full drop-shadow-2xl"></svg>
+                    </div>
+
+                    <!-- Legend -->
+                    <div class="flex flex-wrap justify-center gap-4 text-xs text-zinc-400 mt-2 pt-3 border-t border-zinc-800 w-full">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-500 inline-block"></span> Tónica (I)</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-600/80 inline-block"></span> Subdominante / Dominante (IV, V)</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-sky-600/80 inline-block"></span> Relativas Menores (ii, iii, vi)</span>
+                    </div>
+                </div>
+
+                <!-- Right: Key Details, Diatonic Chords & Progressions -->
+                <div class="lg:col-span-6 space-y-6">
+                    <!-- Selected Key Header & Diatonic Chords -->
+                    <div class="bg-studio-900 border border-zinc-800 rounded-2xl p-5 shadow-xl">
+                        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-800">
+                            <div>
+                                <span class="text-xs uppercase tracking-wider text-amber-500 font-bold">Tonalidad Activa</span>
+                                <h3 id="cof-selected-title" class="text-2xl font-extrabold text-white mt-0.5">Do Mayor (C) / La Menor (Am)</h3>
+                            </div>
+                            <button onclick="CircleModule.playScalePreview()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3.5 py-2 rounded-xl text-xs font-semibold border border-zinc-700 flex items-center gap-2 transition">
+                                <i class="fa-solid fa-volume-high text-amber-500"></i> Escuchar Escala
+                            </button>
+                        </div>
+
+                        <p class="text-xs text-zinc-400 mt-3 mb-3">Haz clic en cualquier acorde diatónico para escucharlo:</p>
+                        <div id="cof-diatonic-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        </div>
+                    </div>
+
+                    <!-- Common Chord Progressions Player -->
+                    <div class="bg-studio-900 border border-zinc-800 rounded-2xl p-5 shadow-xl">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-sliders text-emerald-500"></i> Progresiones Armónicas Comunes
+                                </h3>
+                                <p class="text-xs text-zinc-400">Escucha cómo funcionan los acordes juntos en esta tonalidad</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 bg-studio-950 p-1 rounded-lg border border-zinc-800">
+                                <button id="cof-strum-mode" onclick="CircleModule.setPlayStyle('strum')" class="px-2.5 py-1 rounded text-xs font-bold bg-amber-500 text-zinc-950">Rasgueo</button>
+                                <button id="cof-arp-mode" onclick="CircleModule.setPlayStyle('arpeggio')" class="px-2.5 py-1 rounded text-xs font-bold text-zinc-400 hover:text-white">Arpegio</button>
+                            </div>
+                        </div>
+
+                        <div id="cof-progressions-list" class="space-y-3">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- MODULE 3: ESCALAS DE ACORDES Y DICCIONARIO (CHORD SCALES)           -->
+        <!-- =================================================================== -->
+        <section id="module-chords" class="module-section hidden space-y-6">
+            <!-- Header Controls -->
+            <div class="bg-studio-900 border border-zinc-800 rounded-2xl p-5 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">Tónica</label>
+                        <select id="cs-root-select" onchange="ChordScaleModule.render()" class="bg-studio-950 border border-zinc-700 text-white rounded-xl px-3.5 py-2 text-sm font-bold focus:border-amber-500 focus:outline-none">
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">Escala Base</label>
+                        <select id="cs-mode-select" onchange="ChordScaleModule.render()" class="bg-studio-950 border border-zinc-700 text-white rounded-xl px-3.5 py-2 text-sm font-bold focus:border-amber-500 focus:outline-none">
+                            <option value="major">Escala Mayor (Jónica)</option>
+                            <option value="minor">Escala Menor Natural (Eólica)</option>
+                            <option value="harmonicMinor">Escala Menor Armónica</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">Extensión Armónica</label>
+                        <div class="grid grid-cols-2 bg-studio-950 p-1 rounded-xl border border-zinc-700">
+                            <button id="cs-type-triad" onclick="ChordScaleModule.setExtension('triad')" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-amber-500 text-zinc-950 transition">Tríadas</button>
+                            <button id="cs-type-seventh" onclick="ChordScaleModule.setExtension('seventh')" class="px-3 py-1.5 text-xs font-bold rounded-lg text-zinc-400 hover:text-white transition">Tétradas (7ma)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="ChordScaleModule.playAllChords()" class="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-play"></i> Escuchar Escala Armonizada
+                </button>
+            </div>
+
+            <!-- Harmonized Chord Cards Grid -->
+            <div id="cs-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- MODULE 4: ENTRENAMIENTO AUDITIVO (EAR TRAINING)                     -->
+        <!-- =================================================================== -->
+        <section id="module-ear" class="module-section hidden">
+            <div class="max-w-4xl mx-auto space-y-6">
+                <!-- Mode & Stats Header -->
+                <div class="bg-studio-900 border border-zinc-800 rounded-2xl p-5 shadow-xl">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-zinc-800">
+                        <!-- Mode Switcher -->
+                        <div class="flex bg-studio-950 p-1.5 rounded-xl border border-zinc-800">
+                            <button id="ear-mode-notes" onclick="EarModule.setMode('notes')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 text-zinc-950 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-music"></i> Modo A: Notas e Intervalos
+                            </button>
+                            <button id="ear-mode-chords" onclick="EarModule.setMode('chords')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-zinc-400 hover:text-white transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-guitar"></i> Modo B: Cualidad de Acordes
+                            </button>
+                        </div>
+
+                        <!-- Scoreboard -->
+                        <div class="flex items-center gap-3 sm:gap-5 bg-studio-950 px-4 py-2.5 rounded-xl border border-zinc-800">
+                            <div class="text-center">
+                                <span class="block text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Aciertos</span>
+                                <span id="ear-stat-score" class="font-mono text-base font-extrabold text-emerald-400">0/0</span>
+                            </div>
+                            <div class="h-7 w-px bg-zinc-800"></div>
+                            <div class="text-center">
+                                <span class="block text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Precisión</span>
+                                <span id="ear-stat-accuracy" class="font-mono text-base font-extrabold text-amber-400">0%</span>
+                            </div>
+                            <div class="h-7 w-px bg-zinc-800"></div>
+                            <div class="text-center">
+                                <span class="block text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Racha</span>
+                                <span id="ear-stat-streak" class="font-mono text-base font-extrabold text-white">0 🔥</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Difficulty & Options Bar -->
+                    <div class="pt-4 flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold text-zinc-400">Dificultad:</span>
+                            <select id="ear-difficulty" onchange="EarModule.resetQuestion()" class="bg-studio-950 border border-zinc-700 text-zinc-200 rounded-lg px-3 py-1.5 text-xs font-semibold focus:border-amber-500 focus:outline-none">
+                                <option value="easy">Principiante (Notas naturales / Acordes básicos)</option>
+                                <option value="medium">Intermedio (Escala cromática / Tríadas completas)</option>
+                                <option value="hard">Avanzado (Octavas múltiples / Acordes con 7ma)</option>
+                            </select>
+                        </div>
+
+                        <div id="ear-chord-playback-opt" class="hidden flex items-center gap-2">
+                            <span class="text-xs text-zinc-400">Reproducción:</span>
+                            <button onclick="EarModule.playCurrentQuestion('strum')" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 border border-zinc-700">Rasgueado</button>
+                            <button onclick="EarModule.playCurrentQuestion('arpeggio')" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 border border-zinc-700">Arpegiado</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Question Arena -->
+                <div class="bg-studio-900 border border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-xl text-center space-y-6">
+                    <div>
+                        <span id="ear-prompt-badge" class="inline-block px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-wider mb-2">
+                            Identifica la Nota Objetivo
+                        </span>
+                        <h3 id="ear-question-title" class="text-xl sm:text-2xl font-extrabold text-white">
+                            Escucha la referencia (Do / C) y adivina la nota que suena después
+                        </h3>
+                        <p id="ear-feedback-banner" class="mt-2 text-sm font-semibold text-zinc-400 min-h-[24px]">
+                            Presiona "Escuchar Pregunta" para comenzar el ejercicio
+                        </p>
+                    </div>
+
+                    <!-- Big Audio Trigger Buttons -->
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button id="ear-play-btn" onclick="EarModule.playCurrentQuestion()" class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-sm sm:text-base px-6 py-3.5 rounded-2xl flex items-center gap-2.5 shadow-lg shadow-amber-500/20 transition transform active:scale-95">
+                            <i class="fa-solid fa-volume-high text-lg"></i>
+                            <span id="ear-play-btn-text">Escuchar Pregunta</span>
+                        </button>
+
+                        <button id="ear-ref-btn" onclick="EarModule.playReferenceNote()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-sm px-4 py-3.5 rounded-2xl flex items-center gap-2 border border-zinc-700 transition">
+                            <i class="fa-solid fa- tuning-fork text-emerald-400"></i> Nota Referencia (C)
+                        </button>
+
+                        <button id="ear-next-btn" onclick="EarModule.nextQuestion()" class="hidden bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-sm sm:text-base px-6 py-3.5 rounded-2xl flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition">
+                            <span>Siguiente Reto</span> <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+
+                    <!-- Answer Options Pad -->
+                    <div id="ear-options-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 pt-4 max-w-2xl mx-auto">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-studio-900 border-t border-zinc-800/80 py-4 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 gap-2">
+            <p><span class="text-zinc-300 font-semibold">GuitarMaster Studio</span> — Motor de Síntesis Física Karplus-Strong & Web Audio API</p>
+            <p>Consejo: Usa auriculares o altavoces para apreciar los armónicos de las cuerdas.</p>
+        </div>
+    </footer>
+
+    <!-- ======================================================================= -->
+    <!-- JAVASCRIPT APPLICATION LOGIC & WEB AUDIO GUITAR SYNTHESIZER             -->
+    <!-- ======================================================================= -->
+    <script>
+        /**
+         * 1. WEB AUDIO API REALISTIC GUITAR SYNTHESIZER (Karplus-Strong + Harmonic Filter)
+         */
+        const AudioEngine = (() => {
+            let ctx = null;
+            let masterGain = null;
+            let currentTone = 'acoustic'; // 'acoustic' | 'electric' | 'overdrive'
+
+            function init() {
+                if (!ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    ctx = new AudioContext();
+                    masterGain = ctx.createGain();
+                    masterGain.gain.value = 0.75;
+
+                    // Subtle studio compressor for clean polyphony
+                    const compressor = ctx.createDynamicsCompressor();
+                    compressor.threshold.setValueAtTime(-18, ctx.currentTime);
+                    compressor.knee.setValueAtTime(24, ctx.currentTime);
+                    compressor.ratio.setValueAtTime(4, ctx.currentTime);
+                    compressor.attack.setValueAtTime(0.005, ctx.currentTime);
+                    compressor.release.setValueAtTime(0.15, ctx.currentTime);
+
+                    masterGain.connect(compressor);
+                    compressor.connect(ctx.destination);
+                }
+                if (ctx.state === 'suspended') {
+                    ctx.resume();
+                }
+            }
+
+            function setTone(tone) {
+                currentTone = tone;
+                showToast(`Timbre cambiado a: ${tone === 'acoustic' ? 'Guitarra Acústica' : tone === 'electric' ? 'Eléctrica Limpia' : 'Eléctrica Crunch'}`);
+            }
+
+            function midiToFreq(midi) {
+                return 440 * Math.pow(2, (midi - 69) / 12);
+            }
+
+            /**
+             * Synthesizes a plucked guitar string using Karplus-Strong physical modeling
+             * blended with a warm body resonance filter.
+             */
+            function playNote(midi, duration = 1.8, delay = 0, velocity = 0.8) {
+                try {
+                    init();
+                    const now = ctx.currentTime + delay;
+                    const freq = midiToFreq(midi);
+                    const sampleRate = ctx.sampleRate;
+                    const period = Math.round(sampleRate / freq);
+
+                    // Create Karplus-Strong delay buffer
+                    const totalSamples = Math.floor(sampleRate * duration);
+                    const buffer = ctx.createBuffer(1, totalSamples, sampleRate);
+                    const data = buffer.getChannelData(0);
+
+                    // Initial pluck excitation (filtered noise burst)
+                    const delayLine = new Float32Array(period);
+                    for (let i = 0; i < period; i++) {
+                        // Pluck position filtering (simulates picking near bridge/neck)
+                        const rawNoise = Math.random() * 2 - 1;
+                        delayLine[i] = rawNoise * Math.sin((Math.PI * i) / period);
+                    }
+
+                    // Damping factor based on tone and pitch
+                    const baseDecay = currentTone === 'acoustic' ? 0.992 : 0.996;
+                    const decay = Math.min(0.9985, baseDecay + (midi - 40) * 0.00012);
+
+                    let idx = 0;
+                    for (let i = 0; i < totalSamples; i++) {
+                        const nextIdx = (idx + 1) % period;
+                        // Two-point averaging lowpass filter (Karplus-Strong core)
+                        const averaged = 0.5 * (delayLine[idx] + delayLine[nextIdx]) * decay;
+                        delayLine[idx] = averaged;
+                        data[i] = averaged;
+                        idx = nextIdx;
+                    }
+
+                    const source = ctx.createBufferSource();
+                    source.buffer = buffer;
+
+                    // Guitar Body / Amp Filter
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    if (currentTone === 'acoustic') {
+                        filter.frequency.setValueAtTime(3200, now);
+                        filter.frequency.exponentialRampToValueAtTime(900, now + duration);
+                    } else if (currentTone === 'electric') {
+                        filter.frequency.setValueAtTime(2400, now);
+                        filter.Q.value = 1.8;
+                    } else {
+                        filter.frequency.setValueAtTime(2800, now);
+                        filter.Q.value = 2.5;
+                    }
+
+                    const noteGain = ctx.createGain();
+                    noteGain.gain.setValueAtTime(0.001, now);
+                    noteGain.gain.linearRampToValueAtTime(velocity, now + 0.008);
+                    noteGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+                    if (currentTone === 'overdrive') {
+                        const shaper = ctx.createWaveShaper();
+                        shaper.curve = makeDistortionCurve(18);
+                        source.connect(shaper);
+                        shaper.connect(filter);
+                    } else {
+                        source.connect(filter);
+                    }
+
+                    filter.connect(noteGain);
+                    noteGain.connect(masterGain);
+
+                    source.start(now);
+                    source.stop(now + duration);
+                } catch (e) {
+                    console.error("Audio synthesis error:", e);
+                }
+            }
+
+            function makeDistortionCurve(amount) {
+                const k = amount;
+                const n_samples = 44100;
+                const curve = new Float32Array(n_samples);
+                const deg = Math.PI / 180;
+                for (let i = 0; i < n_samples; ++i) {
+                    const x = (i * 2) / n_samples - 1;
+                    curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
+                }
+                return curve;
+            }
+
+            /**
+             * Plays a chord either strummed (fast sequential delay) or arpeggiated
+             */
+            function playChord(midiNotes, style = 'strum', duration = 2.2) {
+                init();
+                const validNotes = midiNotes.filter(n => n !== null && n !== undefined);
+                const step = style === 'strum' ? 0.042 : 0.24;
+                validNotes.forEach((midi, idx) => {
+                    playNote(midi, duration, idx * step, 0.65);
+                });
+            }
+
+            return { init, setTone, playNote, playChord, midiToFreq };
+        })();
+
+        /**
+         * 2. CORE MUSIC THEORY CONSTANTS & UTILITIES
+         */
+        const NOTES_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const NOTES_ES = {
+            'C': 'Do', 'C#': 'Do#', 'D': 'Re', 'D#': 'Re#', 'E': 'Mi', 'F': 'Fa',
+            'F#': 'Fa#', 'G': 'Sol', 'G#': 'Sol#', 'A': 'La', 'A#': 'La#', 'B': 'Si'
+        };
+
+        // Standard Guitar Tuning MIDI values from String 1 (High E4=64) to String 6 (Low E2=40)
+        const GUITAR_STRINGS = [
+            { stringNum: 1, name: 'E', midi: 64, gauge: '1.2px' },
+            { stringNum: 2, name: 'B', midi: 59, gauge: '1.5px' },
+            { stringNum: 3, name: 'G', midi: 55, gauge: '1.9px' },
+            { stringNum: 4, name: 'D', midi: 50, gauge: '2.3px' },
+            { stringNum: 5, name: 'A', midi: 45, gauge: '2.7px' },
+            { stringNum: 6, name: 'E', midi: 40, gauge: '3.2px' }
+        ];
+
+        const SCALES = {
+            major: {
+                name: 'Mayor (Jónica)',
+                intervals: [0, 2, 4, 5, 7, 9, 11],
+                degrees: ['R', '2', '3', '4', '5', '6', '7']
+            },
+            minor: {
+                name: 'Menor Natural (Eólica)',
+                intervals: [0, 2, 3, 5, 7, 8, 10],
+                degrees: ['R', '2', '3m', '4', '5', '6m', '7m']
+            },
+            pentatonicMajor: {
+                name: 'Pentatónica Mayor',
+                intervals: [0, 2, 4, 7, 9],
+                degrees: ['R', '2', '3', '5', '6']
+            },
+            pentatonicMinor: {
+                name: 'Pentatónica Menor',
+                intervals: [0, 3, 5, 7, 10],
+                degrees: ['R', '3m', '4', '5', '7m']
+            },
+            blues: {
+                name: 'Escala de Blues',
+                intervals: [0, 3, 5, 6, 7, 10],
+                degrees: ['R', '3m', '4', 'b5', '5', '7m']
+            },
+            dorian: {
+                name: 'Dórica (Menor Jazz/Funk)',
+                intervals: [0, 2, 3, 5, 7, 9, 10],
+                degrees: ['R', '2', '3m', '4', '5', '6', '7m']
+            },
+            mixolydian: {
+                name: 'Mixolidia (Dominante/Rock)',
+                intervals: [0, 2, 4, 5, 7, 9, 10],
+                degrees: ['R', '2', '3', '4', '5', '6', '7m']
+            },
+            phrygian: {
+                name: 'Frigia (Flamenco/Metal)',
+                intervals: [0, 1, 3, 5, 7, 8, 10],
+                degrees: ['R', '2m', '3m', '4', '5', '6m', '7m']
+            },
+            lydian: {
+                name: 'Lidia (Cinematográfica)',
+                intervals: [0, 2, 4, 6, 7, 9, 11],
+                degrees: ['R', '2', '3', '#4', '5', '6', '7']
+            },
+            harmonicMinor: {
+                name: 'Menor Armónica',
+                intervals: [0, 2, 3, 5, 7, 8, 11],
+                degrees: ['R', '2', '3m', '4', '5', '6m', '7']
+            }
+        };
+
+        function getNoteName(midi) {
+            return NOTES_SHARP[((midi % 12) + 12) % 12];
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('studio-toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 2600);
+        }
+
+        function switchTab(tabId) {
+            AudioEngine.init();
+            // Stop any running scale playback
+            FretboardModule.stopPlayback();
+
+            document.querySelectorAll('.module-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`module-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.classList.remove('bg-amber-500', 'text-zinc-950', 'shadow');
+                btn.classList.add('text-zinc-400', 'hover:text-white', 'hover:bg-zinc-800');
+            });
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            activeBtn.classList.remove('text-zinc-400', 'hover:text-white', 'hover:bg-zinc-800');
+            activeBtn.classList.add('bg-amber-500', 'text-zinc-950', 'shadow');
+        }
+
+        /**
+         * ===================================================================
+         * MODULE 1: INTERACTIVE FRETBOARD & SCALES
+         * ===================================================================
+         */
+        const FretboardModule = (() => {
+            let rootIdx = 0; // C
+            let scaleKey = 'major';
+            let displayMode = 'notes'; // 'notes' | 'intervals'
+            let isPlaying = false;
+            let playTimers = [];
+
+            function init() {
+                const rootSel = document.getElementById('fb-root-select');
+                NOTES_SHARP.forEach((n, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = idx;
+                    opt.textContent = `${n} (${NOTES_ES[n]})`;
+                    rootSel.appendChild(opt);
+                });
+
+                const scaleSel = document.getElementById('fb-scale-select');
+                Object.entries(SCALES).forEach(([key, val]) => {
+                    const opt = document.createElement('option');
+                    opt.value = key;
+                    opt.textContent = val.name;
+                    scaleSel.appendChild(opt);
+                });
+
+                buildFretboardDOM();
+                update();
+            }
+
+            function buildFretboardDOM() {
+                const numbersRow = document.getElementById('fret-numbers-row');
+                const dotsRow = document.getElementById('fret-dots-row');
+                const grid = document.getElementById('fretboard-grid');
+
+                const dotFrets = [3, 5, 7, 9, 12, 15];
+                numbersRow.innerHTML = `<div class="text-amber-500">0</div>` +
+                    Array.from({ length: 15 }, (_, i) => {
+                        const f = i + 1;
+                        return `<div class="${dotFrets.includes(f) ? 'text-zinc-300' : ''}">${f}</div>`;
+                    }).join('');
+
+                dotsRow.innerHTML = `<div></div>` +
+                    Array.from({ length: 15 }, (_, i) => {
+                        const f = i + 1;
+                        if (f === 12) {
+                            return `<div class="flex justify-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500/70"></span><span class="w-2.5 h-2.5 rounded-full bg-amber-500/70"></span></div>`;
+                        }
+                        if (dotFrets.includes(f)) {
+                            return `<div class="flex justify-center"><span class="w-2.5 h-2.5 rounded-full bg-zinc-600"></span></div>`;
+                        }
+                        return `<div></div>`;
+                    }).join('');
+
+                // Build 6 strings x 16 frets (0..15)
+                grid.innerHTML = '';
+                GUITAR_STRINGS.forEach((strObj) => {
+                    const row = document.createElement('div');
+                    row.className = 'grid grid-cols-[56px_repeat(15,minmax(52px,1fr))] relative h-12 items-center';
+
+                    // Horizontal metallic string line
+                    const stringLine = document.createElement('div');
+                    stringLine.className = 'absolute left-0 right-0 bg-gradient-to-r from-zinc-400 via-zinc-300 to-zinc-400 string-shadow pointer-events-none z-10';
+                    stringLine.style.height = strObj.gauge;
+                    row.appendChild(stringLine);
+
+                    for (let fret = 0; fret <= 15; fret++) {
+                        const midi = strObj.midi + fret;
+                        const noteIdx = midi % 12;
+                        const cell = document.createElement('div');
+                        cell.className = `h-full flex items-center justify-center relative cursor-pointer group ${
+                            fret === 0
+                                ? 'bg-zinc-900/90 border-r-4 border-amber-200/80'
+                                : 'border-r border-zinc-500/40 hover:bg-white/5'
+                        }`;
+                        cell.onclick = () => {
+                            AudioEngine.playNote(midi, 1.8);
+                            animateNoteBadge(cell.querySelector('.note-pill'));
+                        };
+
+                        const pill = document.createElement('button');
+                        pill.type = 'button';
+                        pill.dataset.midi = midi;
+                        pill.dataset.noteIdx = noteIdx;
+                        pill.className = 'note-pill relative z-20 w-8 h-8 rounded-full font-mono text-xs font-extrabold flex items-center justify-center transition-all duration-150 shadow-md';
+
+                        cell.appendChild(pill);
+                        row.appendChild(cell);
+                    }
+                    grid.appendChild(row);
+                });
+            }
+
+            function animateNoteBadge(el) {
+                if (!el) return;
+                el.classList.remove('note-active-play');
+                void el.offsetWidth; // trigger reflow
+                el.classList.add('note-active-play');
+                setTimeout(() => el.classList.remove('note-active-play'), 420);
+            }
+
+            function setDisplayMode(mode) {
+                displayMode = mode;
+                const btnNotes = document.getElementById('fb-view-notes');
+                const btnInt = document.getElementById('fb-view-intervals');
+                if (mode === 'notes') {
+                    btnNotes.className = 'py-1.5 text-xs font-bold rounded-lg bg-amber-500 text-zinc-950 transition';
+                    btnInt.className = 'py-1.5 text-xs font-bold rounded-lg text-zinc-400 hover:text-white transition';
+                } else {
+                    btnInt.className = 'py-1.5 text-xs font-bold rounded-lg bg-amber-500 text-zinc-950 transition';
+                    btnNotes.className = 'py-1.5 text-xs font-bold rounded-lg text-zinc-400 hover:text-white transition';
+                }
+                update();
+            }
+
+            function update() {
+                rootIdx = parseInt(document.getElementById('fb-root-select').value, 10);
+                scaleKey = document.getElementById('fb-scale-select').value;
+                const scale = SCALES[scaleKey];
+
+                // Update Formula Badges
+                const formulaBox = document.getElementById('fb-formula-badges');
+                formulaBox.innerHTML = scale.intervals.map((semi, i) => {
+                    const nName = NOTES_SHARP[(rootIdx + semi) % 12];
+                    const deg = scale.degrees[i];
+                    const isRoot = i === 0;
+                    return `<span class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold border ${
+                        isRoot
+                            ? 'bg-amber-500/20 border-amber-500 text-amber-400'
+                            : 'bg-zinc-800/90 border-zinc-700 text-zinc-200'
+                    }">${nName} <span class="text-zinc-400 font-normal">(${deg})</span></span>`;
+                }).join('');
+
+                // Update Fretboard Pills
+                document.querySelectorAll('.note-pill').forEach(pill => {
+                    const noteIdx = parseInt(pill.dataset.noteIdx, 10);
+                    const intervalSemi = (noteIdx - rootIdx + 12) % 12;
+                    const scalePos = scale.intervals.indexOf(intervalSemi);
+                    const noteName = NOTES_SHARP[noteIdx];
+
+                    if (scalePos !== -1) {
+                        const isRoot = scalePos === 0;
+                        pill.textContent = displayMode === 'notes' ? noteName : scale.degrees[scalePos];
+                        pill.className = `note-pill relative z-20 w-8 h-8 rounded-full font-mono text-xs font-extrabold flex items-center justify-center transition-all duration-150 shadow-lg scale-100 ${
+                            isRoot
+                                ? 'bg-amber-500 text-zinc-950 ring-2 ring-amber-300'
+                                : 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
+                        }`;
+                    } else {
+                        pill.textContent = noteName;
+                        pill.className = 'note-pill relative z-20 w-7 h-7 rounded-full font-mono text-[10px] font-semibold flex items-center justify-center transition-all duration-150 bg-zinc-900/70 text-zinc-500 opacity-30 group-hover:opacity-90 group-hover:bg-zinc-800 group-hover:text-zinc-200';
+                    }
+                });
+            }
+
+            function stopPlayback() {
+                isPlaying = false;
+                playTimers.forEach(t => clearTimeout(t));
+                playTimers = [];
+                const btn = document.getElementById('fb-play-btn');
+                if (btn) {
+                    btn.innerHTML = `<i class="fa-solid fa-play"></i> <span>Reproducir Escala</span>`;
+                    btn.classList.remove('bg-rose-500', 'hover:bg-rose-400');
+                    btn.classList.add('bg-emerald-500', 'hover:bg-emerald-400');
+                }
+            }
+
+            function togglePlayScale() {
+                if (isPlaying) {
+                    stopPlayback();
+                    return;
+                }
+                AudioEngine.init();
+                isPlaying = true;
+                const btn = document.getElementById('fb-play-btn');
+                btn.innerHTML = `<i class="fa-solid fa-stop"></i> <span>Detener</span>`;
+                btn.classList.remove('bg-emerald-500', 'hover:bg-emerald-400');
+                btn.classList.add('bg-rose-500', 'hover:bg-rose-400');
+
+                const scale = SCALES[scaleKey];
+                const bpm = parseInt(document.getElementById('fb-bpm-slider').value, 10);
+                const stepMs = (60 / bpm) * 1000 * 0.75;
+
+                // Build ascending + descending 1-octave MIDI sequence starting around 6th/5th string
+                const baseMidi = 48 + rootIdx; // C3 to B3
+                const asc = scale.intervals.map(semi => baseMidi + semi);
+                asc.push(baseMidi + 12); // Octave top
+                const desc = [...asc].reverse().slice(1);
+                const fullSeq = [...asc, ...desc];
+
+                fullSeq.forEach((midi, idx) => {
+                    const timer = setTimeout(() => {
+                        if (!isPlaying) return;
+                        AudioEngine.playNote(midi, 0.9);
+                        // Highlight matching MIDI note on fretboard (preferring playable position frets 0..12)
+                        const candidates = Array.from(document.querySelectorAll(`.note-pill[data-midi="${midi}"]`));
+                        if (candidates.length > 0) {
+                            // Pick the middle-neck candidate for clean visual tracking
+                            const target = candidates[candidates.length - 1];
+                            animateNoteBadge(target);
+                        }
+                        if (idx === fullSeq.length - 1) {
+                            setTimeout(() => stopPlayback(), stepMs);
+                        }
+                    }, idx * stepMs);
+                    playTimers.push(timer);
+                });
+            }
+
+            function playRootChord() {
+                const scale = SCALES[scaleKey];
+                const baseMidi = 48 + rootIdx;
+                // Build triad from 1st, 3rd, 5th degree of the scale
+                const notes = [
+                    baseMidi,
+                    baseMidi + scale.intervals[2],
+                    baseMidi + scale.intervals[4],
+                    baseMidi + 12
+                ];
+                AudioEngine.playChord(notes, 'strum', 2.2);
+            }
+
+            return { init, update, setDisplayMode, togglePlayScale, stopPlayback, playRootChord };
+        })();
+
+        /**
+         * ===================================================================
+         * MODULE 2: INTERACTIVE CIRCLE OF FIFTHS
+         * ===================================================================
+         */
+        const CircleModule = (() => {
+            // Clockwise order starting at 12 o'clock (C)
+            const COF_KEYS = [
+                { major: 'C', minor: 'Am', rootIdx: 0, sig: '0 Alteraciones', accidentals: [] },
+                { major: 'G', minor: 'Em', rootIdx: 7, sig: '1 Sostenido (F#)', accidentals: ['F#'] },
+                { major: 'D', minor: 'Bm', rootIdx: 2, sig: '2 Sostenidos (F#, C#)', accidentals: ['F#', 'C#'] },
+                { major: 'A', minor: 'F#m', rootIdx: 9, sig: '3 Sostenidos', accidentals: ['F#', 'C#', 'G#'] },
+                { major: 'E', minor: 'C#m', rootIdx: 4, sig: '4 Sostenidos', accidentals: ['F#', 'C#', 'G#', 'D#'] },
+                { major: 'B', minor: 'G#m', rootIdx: 11, sig: '5 Sostenidos', accidentals: ['F#', 'C#', 'G#', 'D#', 'A#'] },
+                { major: 'F#', minor: 'D#m', rootIdx: 6, sig: '6 Sostenidos / 6 Bemoles', accidentals: ['F#', 'C#', 'G#', 'D#', 'A#', 'E#'] },
+                { major: 'Db', minor: 'Bbm', rootIdx: 1, sig: '5 Bemoles (Bb, Eb, Ab, Db, Gb)', accidentals: ['Bb', 'Eb', 'Ab', 'Db', 'Gb'] },
+                { major: 'Ab', minor: 'Fm', rootIdx: 8, sig: '4 Bemoles (Bb, Eb, Ab, Db)', accidentals: ['Bb', 'Eb', 'Ab', 'Db'] },
+                { major: 'Eb', minor: 'Cm', rootIdx: 3, sig: '3 Bemoles (Bb, Eb, Ab)', accidentals: ['Bb', 'Eb', 'Ab'] },
+                { major: 'Bb', minor: 'Gm', rootIdx: 10, sig: '2 Bemoles (Bb, Eb)', accidentals: ['Bb', 'Eb'] },
+                { major: 'F', minor: 'Dm', rootIdx: 5, sig: '1 Bemol (Bb)', accidentals: ['Bb'] }
+            ];
+
+            let selectedIndex = 0; // C Major
+            let playStyle = 'strum';
+
+            function init() {
+                renderSVG();
+                selectKey(0);
+            }
+
+            function setPlayStyle(style) {
+                playStyle = style;
+                document.getElementById('cof-strum-mode').className = style === 'strum'
+                    ? 'px-2.5 py-1 rounded text-xs font-bold bg-amber-500 text-zinc-950'
+                    : 'px-2.5 py-1 rounded text-xs font-bold text-zinc-400 hover:text-white';
+                document.getElementById('cof-arp-mode').className = style === 'arpeggio'
+                    ? 'px-2.5 py-1 rounded text-xs font-bold bg-amber-500 text-zinc-950'
+                    : 'px-2.5 py-1 rounded text-xs font-bold text-zinc-400 hover:text-white';
+            }
+
+            function polarToCartesian(cx, cy, r, angleDeg) {
+                const rad = ((angleDeg - 90) * Math.PI) / 180.0;
+                return {
+                    x: cx + r * Math.cos(rad),
+                    y: cy + r * Math.sin(rad)
+                };
+            }
+
+            function describeWedge(cx, cy, rIn, rOut, startAngle, endAngle) {
+                const p1 = polarToCartesian(cx, cy, rOut, startAngle);
+                const p2 = polarToCartesian(cx, cy, rOut, endAngle);
+                const p3 = polarToCartesian(cx, cy, rIn, endAngle);
+                const p4 = polarToCartesian(cx, cy, rIn, startAngle);
+                return `M ${p1.x} ${p1.y} A ${rOut} ${rOut} 0 0 1 ${p2.x} ${p2.y} L ${p3.x} ${p3.y} A ${rIn} ${rIn} 0 0 0 ${p4.x} ${p4.y} Z`;
+            }
+
+            function renderSVG() {
+                const svg = document.getElementById('cof-svg');
+                svg.innerHTML = '';
+                const cx = 210, cy = 210;
+
+                // Neighbor indices for diatonic highlighting
+                const leftIdx = (selectedIndex - 1 + 12) % 12; // IV & ii
+                const rightIdx = (selectedIndex + 1) % 12;     // V & iii
+
+                COF_KEYS.forEach((item, i) => {
+                    const startAngle = i * 30 - 15;
+                    const endAngle = i * 30 + 15;
+                    const midAngle = i * 30;
+
+                    // Determine colors for Major Outer Ring
+                    let outerFill = '#18181c';
+                    let outerText = '#e4e4e7';
+                    if (i === selectedIndex) {
+                        outerFill = '#f59e0b'; // I (Tonic)
+                        outerText = '#09090b';
+                    } else if (i === leftIdx || i === rightIdx) {
+                        outerFill = '#059669'; // IV & V
+                        outerText = '#ffffff';
+                    }
+
+                    // Determine colors for Minor Inner Ring
+                    let innerFill = '#121215';
+                    let innerText = '#a1a1aa';
+                    if (i === selectedIndex || i === leftIdx || i === rightIdx) {
+                        innerFill = '#0284c7'; // vi, ii, iii
+                        innerText = '#ffffff';
+                    }
+
+                    // Outer Wedge (Major)
+                    const outerPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    outerPath.setAttribute('d', describeWedge(cx, cy, 132, 198, startAngle, endAngle));
+                    outerPath.setAttribute('fill', outerFill);
+                    outerPath.setAttribute('stroke', '#27272a');
+                    outerPath.setAttribute('stroke-width', '2');
+                    outerPath.setAttribute('class', 'cursor-pointer transition-colors duration-200 hover:opacity-90');
+                    outerPath.onclick = () => selectKey(i, true);
+                    svg.appendChild(outerPath);
+
+                    // Outer Label
+                    const outerPos = polarToCartesian(cx, cy, 165, midAngle);
+                    const outerLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    outerLabel.setAttribute('x', outerPos.x);
+                    outerLabel.setAttribute('y', outerPos.y + 5);
+                    outerLabel.setAttribute('text-anchor', 'middle');
+                    outerLabel.setAttribute('fill', outerText);
+                    outerLabel.setAttribute('font-size', '15');
+                    outerLabel.setAttribute('font-weight', '800');
+                    outerLabel.setAttribute('class', 'pointer-events-none select-none font-sans');
+                    outerLabel.textContent = item.major;
+                    svg.appendChild(outerLabel);
+
+                    // Inner Wedge (Relative Minor)
+                    const innerPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    innerPath.setAttribute('d', describeWedge(cx, cy, 74, 132, startAngle, endAngle));
+                    innerPath.setAttribute('fill', innerFill);
+                    innerPath.setAttribute('stroke', '#27272a');
+                    innerPath.setAttribute('stroke-width', '2');
+                    innerPath.setAttribute('class', 'cursor-pointer transition-colors duration-200 hover:opacity-90');
+                    innerPath.onclick = () => selectKey(i, true);
+                    svg.appendChild(innerPath);
+
+                    // Inner Label
+                    const innerPos = polarToCartesian(cx, cy, 103, midAngle);
+                    const innerLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    innerLabel.setAttribute('x', innerPos.x);
+                    innerLabel.setAttribute('y', innerPos.y + 4);
+                    innerLabel.setAttribute('text-anchor', 'middle');
+                    innerLabel.setAttribute('fill', innerText);
+                    innerLabel.setAttribute('font-size', '12');
+                    innerLabel.setAttribute('font-weight', '700');
+                    innerLabel.setAttribute('class', 'pointer-events-none select-none font-mono');
+                    innerLabel.textContent = item.minor;
+                    svg.appendChild(innerLabel);
+                });
+
+                // Center Hub
+                const centerCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                centerCircle.setAttribute('cx', cx);
+                centerCircle.setAttribute('cy', cy);
+                centerCircle.setAttribute('r', '70');
+                centerCircle.setAttribute('fill', '#09090b');
+                centerCircle.setAttribute('stroke', '#3f3f46');
+                centerCircle.setAttribute('stroke-width', '2');
+                svg.appendChild(centerCircle);
+
+                const activeItem = COF_KEYS[selectedIndex];
+                const centerTitle = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                centerTitle.setAttribute('x', cx);
+                centerTitle.setAttribute('y', cy - 4);
+                centerTitle.setAttribute('text-anchor', 'middle');
+                centerTitle.setAttribute('fill', '#f59e0b');
+                centerTitle.setAttribute('font-size', '22');
+                centerTitle.setAttribute('font-weight', '800');
+                centerTitle.textContent = activeItem.major;
+                svg.appendChild(centerTitle);
+
+                const centerSub = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                centerSub.setAttribute('x', cx);
+                centerSub.setAttribute('y', cy + 16);
+                centerSub.setAttribute('text-anchor', 'middle');
+                centerSub.setAttribute('fill', '#a1a1aa');
+                centerSub.setAttribute('font-size', '11');
+                centerSub.textContent = `Rel: ${activeItem.minor}`;
+                svg.appendChild(centerSub);
+            }
+
+            function getDiatonicChords(rootIdx) {
+                const majIntervals = [0, 2, 4, 5, 7, 9, 11];
+                const qualities = [
+                    { roman: 'I', suffix: '', type: 'Mayor', fn: 'Tónica', intervals: [0, 4, 7] },
+                    { roman: 'ii', suffix: 'm', type: 'Menor', fn: 'Subdominante', intervals: [0, 3, 7] },
+                    { roman: 'iii', suffix: 'm', type: 'Menor', fn: 'Tónica', intervals: [0, 3, 7] },
+                    { roman: 'IV', suffix: '', type: 'Mayor', fn: 'Subdominante', intervals: [0, 4, 7] },
+                    { roman: 'V', suffix: '', type: 'Mayor', fn: 'Dominante', intervals: [0, 4, 7] },
+                    { roman: 'vi', suffix: 'm', type: 'Menor', fn: 'Relativa Menor', intervals: [0, 3, 7] },
+                    { roman: 'vii°', suffix: 'dim', type: 'Disminuido', fn: 'Sensible', intervals: [0, 3, 6] }
+                ];
+
+                return majIntervals.map((semi, idx) => {
+                    const noteIdx = (rootIdx + semi) % 12;
+                    const noteName = NOTES_SHARP[noteIdx];
+                    const q = qualities[idx];
+                    const baseMidi = 48 + noteIdx;
+                    const midiNotes = [baseMidi, baseMidi + q.intervals[1], baseMidi + q.intervals[2], baseMidi + 12];
+                    return {
+                        degreeIdx: idx,
+                        roman: q.roman,
+                        name: `${noteName}${q.suffix}`,
+                        fn: q.fn,
+                        midiNotes
+                    };
+                });
+            }
+
+            function selectKey(idx, playAudio = false) {
+                selectedIndex = idx;
+                renderSVG();
+
+                const keyObj = COF_KEYS[idx];
+                document.getElementById('cof-signature-badge').textContent = keyObj.sig;
+                document.getElementById('cof-selected-title').textContent = `${keyObj.major} Mayor / ${keyObj.minor}`;
+
+                const chords = getDiatonicChords(keyObj.rootIdx);
+                if (playAudio) {
+                    AudioEngine.playChord(chords[0].midiNotes, playStyle, 2.0);
+                }
+
+                // Render Diatonic Chords Grid
+                const grid = document.getElementById('cof-diatonic-grid');
+                grid.innerHTML = chords.map((ch, cIdx) => `
+                    <button id="cof-chord-card-${cIdx}" onclick="CircleModule.playSingleChord(${cIdx})"
+                        class="bg-studio-950 hover:bg-zinc-800 border border-zinc-800 hover:border-amber-500/60 rounded-xl p-3 text-left transition group">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-xs font-bold text-amber-500">${ch.roman}</span>
+                            <i class="fa-solid fa-volume-low text-zinc-600 group-hover:text-amber-400 text-xs"></i>
+                        </div>
+                        <div class="text-lg font-extrabold text-white mt-1">${ch.name}</div>
+                        <div class="text-[11px] text-zinc-400 mt-0.5">${ch.fn}</div>
+                    </button>
+                `).join('');
+
+                // Render Progressions
+                const progressions = [
+                    { title: 'Pop / Rock Universal', romans: ['I', 'V', 'vi', 'IV'], indices: [0, 4, 5, 3] },
+                    { title: 'Cadencia Jazz / Soul', romans: ['ii', 'V', 'I', 'vi'], indices: [1, 4, 0, 5] },
+                    { title: 'Blues / Rock Clásico', romans: ['I', 'IV', 'V', 'I'], indices: [0, 3, 4, 0] },
+                    { title: 'Balada Épica (Andaluza inv.)', romans: ['vi', 'IV', 'I', 'V'], indices: [5, 3, 0, 4] }
+                ];
+
+                const progList = document.getElementById('cof-progressions-list');
+                progList.innerHTML = progressions.map((prog, pIdx) => {
+                    const chordNames = prog.indices.map(i => chords[i].name).join('  →  ');
+                    return `
+                        <div class="bg-studio-950 border border-zinc-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold text-zinc-300">${prog.title}</span>
+                                    <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-amber-400">${prog.romans.join(' - ')}</span>
+                                </div>
+                                <div class="font-mono text-sm font-bold text-emerald-400 mt-1">${chordNames}</div>
+                            </div>
+                            <button onclick="CircleModule.playProgression([${prog.indices.join(',')}])"
+                                class="bg-emerald-500/15 hover:bg-emerald-500 text-emerald-400 hover:text-zinc-950 border border-emerald-500/40 font-bold text-xs px-3.5 py-2 rounded-xl flex items-center justify-center gap-1.5 transition shrink-0">
+                                <i class="fa-solid fa-play"></i> Tocar Progresión
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function playSingleChord(cIdx) {
+                const chords = getDiatonicChords(COF_KEYS[selectedIndex].rootIdx);
+                AudioEngine.playChord(chords[cIdx].midiNotes, playStyle, 2.0);
+                const card = document.getElementById(`cof-chord-card-${cIdx}`);
+                if (card) {
+                    card.classList.add('ring-2', 'ring-amber-500', 'bg-zinc-800');
+                    setTimeout(() => card.classList.remove('ring-2', 'ring-amber-500', 'bg-zinc-800'), 650);
+                }
+            }
+
+            function playProgression(indices) {
+                AudioEngine.init();
+                const chords = getDiatonicChords(COF_KEYS[selectedIndex].rootIdx);
+                const stepMs = 1150;
+                indices.forEach((cIdx, step) => {
+                    setTimeout(() => {
+                        playSingleChord(cIdx);
+                    }, step * stepMs);
+                });
+            }
+
+            function playScalePreview() {
+                const rootIdx = COF_KEYS[selectedIndex].rootIdx;
+                const intervals = [0, 2, 4, 5, 7, 9, 11, 12];
+                intervals.forEach((semi, idx) => {
+                    setTimeout(() => {
+                        AudioEngine.playNote(48 + rootIdx + semi, 0.8);
+                    }, idx * 230);
+                });
+            }
+
+            return { init, selectKey, setPlayStyle, playSingleChord, playProgression, playScalePreview };
+        })();
+
+        /**
+         * ===================================================================
+         * MODULE 3: CHORD SCALES & DYNAMIC GUITAR CHORD BOX DIAGRAMS
+         * ===================================================================
+         */
+        const ChordScaleModule = (() => {
+            let extension = 'triad'; // 'triad' | 'seventh'
+
+            // Movable CAGED / E-shape & A-shape guitar chord templates (frets relative to root fret)
+            // Strings ordered 6 (Low E) to 1 (High E). -1 = muted (X), 0 = open/root
+            const CHORD_SHAPES = {
+                'maj_E':  { baseString: 6, offsets: [0, 2, 2, 1, 0, 0], fingers: ['1', '3', '4', '2', '1', '1'] },
+                'maj_A':  { baseString: 5, offsets: [-1, 0, 2, 2, 2, 0], fingers: ['', '1', '2', '3', '4', '1'] },
+                'min_E':  { baseString: 6, offsets: [0, 2, 2, 0, 0, 0], fingers: ['1', '3', '4', '1', '1', '1'] },
+                'min_A':  { baseString: 5, offsets: [-1, 0, 2, 2, 1, 0], fingers: ['', '1', '3', '4', '2', '1'] },
+                'dim_A':  { baseString: 5, offsets: [-1, 0, 1, 2, 1, -1], fingers: ['', '1', '2', '4', '3', ''] },
+                'aug_E':  { baseString: 6, offsets: [0, 3, 2, 1, 1, -1], fingers: ['1', '4', '3', '2', '2', ''] },
+                'maj7_E': { baseString: 6, offsets: [0, -1, 1, 1, 0, -1], fingers: ['1', '', '3', '4', '2', ''] },
+                'maj7_A': { baseString: 5, offsets: [-1, 0, 2, 1, 2, 0], fingers: ['', '1', '3', '2', '4', '1'] },
+                'min7_E': { baseString: 6, offsets: [0, -1, 0, 0, 0, -1], fingers: ['1', '', '2', '3', '4', ''] },
+                'min7_A': { baseString: 5, offsets: [-1, 0, 2, 0, 1, 0], fingers: ['', '1', '3', '1', '2', '1'] },
+                'dom7_E': { baseString: 6, offsets: [0, 2, 0, 1, 0, 0], fingers: ['1', '3', '1', '2', '1', '1'] },
+                'dom7_A': { baseString: 5, offsets: [-1, 0, 2, 0, 2, 0], fingers: ['', '1', '3', '1', '4', '1'] },
+                'm7b5_A': { baseString: 5, offsets: [-1, 0, 1, 0, 1, -1], fingers: ['', '1', '2', '1', '3', ''] },
+                'mMaj7_A':{ baseString: 5, offsets: [-1, 0, 2, 1, 1, 0], fingers: ['', '1', '4', '2', '3', '1'] }
+            };
+
+            function init() {
+                const rootSel = document.getElementById('cs-root-select');
+                NOTES_SHARP.forEach((n, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = idx;
+                    opt.textContent = `${n} (${NOTES_ES[n]})`;
+                    rootSel.appendChild(opt);
+                });
+                render();
+            }
+
+            function setExtension(ext) {
+                extension = ext;
+                document.getElementById('cs-type-triad').className = ext === 'triad'
+                    ? 'px-3 py-1.5 text-xs font-bold rounded-lg bg-amber-500 text-zinc-950 transition'
+                    : 'px-3 py-1.5 text-xs font-bold rounded-lg text-zinc-400 hover:text-white transition';
+                document.getElementById('cs-type-seventh').className = ext === 'seventh'
+                    ? 'px-3 py-1.5 text-xs font-bold rounded-lg bg-amber-500 text-zinc-950 transition'
+                    : 'px-3 py-1.5 text-xs font-bold rounded-lg text-zinc-400 hover:text-white transition';
+                render();
+            }
+
+            function buildVoicing(noteIdx, qualityCode, voicingVariant = 0) {
+                // Choose E-shape or A-shape based on fret comfort and variant
+                const shapesMap = {
+                    'maj': ['maj_E', 'maj_A'],
+                    'min': ['min_E', 'min_A'],
+                    'dim': ['dim_A', 'dim_A'],
+                    'aug': ['aug_E', 'aug_E'],
+                    'maj7': ['maj7_A', 'maj7_E'],
+                    'min7': ['min7_A', 'min7_E'],
+                    'dom7': ['dom7_E', 'dom7_A'],
+                    'm7b5': ['m7b5_A', 'm7b5_A'],
+                    'mMaj7': ['mMaj7_A', 'mMaj7_A']
+                };
+
+                const candidates = shapesMap[qualityCode] || ['maj_E'];
+                const chosenKey = candidates[voicingVariant % candidates.length];
+                const template = CHORD_SHAPES[chosenKey];
+
+                // Base string MIDI: String 6 = E (idx 4), String 5 = A (idx 9)
+                const openNoteIdx = template.baseString === 6 ? 4 : 9;
+                let rootFret = (noteIdx - openNoteIdx + 12) % 12;
+                if (rootFret === 0 && voicingVariant === 1) rootFret = 12;
+
+                const absoluteFrets = template.offsets.map(off => off === -1 ? -1 : rootFret + off);
+                // String open MIDI from 6 to 1: [40, 45, 50, 55, 59, 64]
+                const openMidis = [40, 45, 50, 55, 59, 64];
+                const midiNotes = absoluteFrets.map((f, sIdx) => f === -1 ? null : openMidis[sIdx] + f);
+
+                return {
+                    frets: absoluteFrets,
+                    fingers: template.fingers,
+                    midiNotes,
+                    shapeLabel: chosenKey.endsWith('_E') ? 'Forma E' : 'Forma A'
+                };
+            }
+
+            function renderChordBoxSVG(voicing) {
+                const playedFrets = voicing.frets.filter(f => f > 0);
+                const minFret = playedFrets.length ? Math.min(...playedFrets) : 1;
+                const maxFret = playedFrets.length ? Math.max(...playedFrets) : 4;
+                const startFret = maxFret <= 4 ? 1 : minFret;
+
+                const w = 136, h = 152;
+                const leftPad = 24, topPad = 26;
+                const stringSpacing = 18;
+                const fretSpacing = 24;
+
+                let svg = `<svg viewBox="0 0 ${w} ${h}" class="w-full max-w-[140px] mx-auto select-none">`;
+
+                // Fret position indicator if > 1
+                if (startFret > 1) {
+                    svg += `<text x="6" y="${topPad + 16}" fill="#f59e0b" font-size="11" font-weight="800" font-family="monospace">${startFret}fr</text>`;
+                } else {
+                    // Nut bar
+                    svg += `<rect x="${leftPad}" y="${topPad - 3}" width="${stringSpacing * 5}" height="4" fill="#e4e4e7" rx="1"/>`;
+                }
+
+                // 5 Horizontal Fret Wires
+                for (let f = 0; f <= 4; f++) {
+                    const y = topPad + f * fretSpacing;
+                    svg += `<line x1="${leftPad}" y1="${y}" x2="${leftPad + stringSpacing * 5}" y2="${y}" stroke="#52525b" stroke-width="1.5"/>`;
+                }
+
+                // 6 Vertical Strings
+                for (let s = 0; s < 6; s++) {
+                    const x = leftPad + s * stringSpacing;
+                    svg += `<line x1="${x}" y1="${topPad}" x2="${x}" y2="${topPad + fretSpacing * 4}" stroke="#71717a" stroke-width="${1.8 - s * 0.15}"/>`;
+
+                    const fretVal = voicing.frets[s];
+                    if (fretVal === -1) {
+                        svg += `<text x="${x}" y="${topPad - 8}" text-anchor="middle" fill="#ef4444" font-size="11" font-weight="bold">×</text>`;
+                    } else if (fretVal === 0) {
+                        svg += `<circle cx="${x}" cy="${topPad - 11}" r="4" fill="none" stroke="#10b981" stroke-width="1.8"/>`;
+                    } else {
+                        const relFret = fretVal - startFret + 1;
+                        if (relFret >= 1 && relFret <= 4) {
+                            const cy = topPad + (relFret - 0.5) * fretSpacing;
+                            svg += `<circle cx="${x}" cy="${cy}" r="7.5" fill="#f59e0b"/>`;
+                            svg += `<text x="${x}" y="${cy + 3.5}" text-anchor="middle" fill="#09090b" font-size="9.5" font-weight="800" font-family="monospace">${voicing.fingers[s] || ''}</text>`;
+                        }
+                    }
+                }
+
+                svg += `</svg>`;
+                return svg;
+            }
+
+            function getHarmonizedData() {
+                const rootIdx = parseInt(document.getElementById('cs-root-select').value, 10);
+                const mode = document.getElementById('cs-mode-select').value;
+
+                const configs = {
+                    major: {
+                        intervals: [0, 2, 4, 5, 7, 9, 11],
+                        triads: [
+                            { roman: 'I', suffix: '', q: 'maj', notes: [0, 4, 7] },
+                            { roman: 'ii', suffix: 'm', q: 'min', notes: [0, 3, 7] },
+                            { roman: 'iii', suffix: 'm', q: 'min', notes: [0, 3, 7] },
+                            { roman: 'IV', suffix: '', q: 'maj', notes: [0, 4, 7] },
+                            { roman: 'V', suffix: '', q: 'maj', notes: [0, 4, 7] },
+                            { roman: 'vi', suffix: 'm', q: 'min', notes: [0, 3, 7] },
+                            { roman: 'vii°', suffix: 'dim', q: 'dim', notes: [0, 3, 6] }
+                        ],
+                        sevenths: [
+                            { roman: 'Imaj7', suffix: 'maj7', q: 'maj7', notes: [0, 4, 7, 11] },
+                            { roman: 'ii7', suffix: 'm7', q: 'min7', notes: [0, 3, 7, 10] },
+                            { roman: 'iii7', suffix: 'm7', q: 'min7', notes: [0, 3, 7, 10] },
+                            { roman: 'IVmaj7', suffix: 'maj7', q: 'maj7', notes: [0, 4, 7, 11] },
+                            { roman: 'V7', suffix: '7', q: 'dom7', notes: [0, 4, 7, 10] },
+                            { roman: 'vi7', suffix: 'm7', q: 'min7', notes: [0, 3, 7, 10] },
+                            { roman: 'viiø7', suffix: 'm7b5', q: 'm7b5', notes: [0, 3, 6, 10] }
+                        ]
+                    },
+                    minor: {
+                        intervals: [0, 2, 3, 5, 7, 8, 10],
+                        triads: [
+                            { roman: 'i', suffix: 'm', q: 'min', notes: [0, 3, 7] },
+                            { roman: 'ii°', suffix: 'dim', q: 'dim', notes: [0, 3, 6] },
+                            { roman: 'III', suffix: '', q: 'maj', notes: [0, 4, 7] },
+                            { roman: 'iv', suffix: 'm', q: 'min', notes: [0, 3, 7] },
+                            { roman: 'v', suffix: 'm', q: 'min', notes: [0, 3, 7] },
+                            { roman: 'VI', suffix: '', q: 'maj', notes: [0, 4, 7] },
+                            { roman: 'VII', suffix: '', q: 'maj', notes: [0, 4, 7] }
+                        ],
+                        sevenths: [
+                            { roman: 'i7', suffix: 'm7', q: 'min7', notes: [0, 3, 7, 10] },
+                            { roman: 'iiø7', suffix: 'm7b5', q: 'm7b5', notes: [0, 3, 6, 10] },
+                            { roman: 'IIImaj7', suffix: 'maj7', q: 'maj7', notes: [0, 4, 7, 11] },
+                            { roman: 'iv7', suffix: 'm7', q: 'min7', notes: [0, 3, 7, 10] },
+                            { roman: 'v7', suffix: 'm7', q: 'min7', notes: [0, 3, 7, 10] },
+                            { roman: 'VImaj7', suffix: 'maj7', q: 'maj7', notes: [0, 4, 7, 11] },
+                            { roman: 'VII7', suffix: '7', q: 'dom7', notes: [0, 4, 7, 10] }
+                        ]
+                    },
+                    harmonicMinor: {
+                        intervals: [0, 2, 3, 5, 7, 8, 11],
+                        triads: [
+                            { roman: 'i', suffix: 'm', q: 'min', notes: [0, 3, 7] },
+                            { roman: 'ii°', suffix: 'dim', q: 'dim', notes: [0, 3, 6] },
+                            { roman: 'III+', suffix: 'aug', q: 'aug', notes: [0, 4, 8] },
+                            { roman: 'iv', suffix: 'm', q: 'min', notes: [0, 3, 7] },
+                            { roman: 'V', suffix: '', q: 'maj', notes: [0, 4, 7] },
+                            { roman: 'VI', suffix: '', q: 'maj', notes: [0, 4, 7] },
+                            { roman: 'vii°', suffix: 'dim', q: 'dim', notes: [0, 3, 6] }
+                        ],
+                        sevenths: [
+                            { roman: 'im(maj7)', suffix: 'm(maj7)', q: 'mMaj7', notes: [0, 3, 7, 11] },
+                            { roman: 'iiø7', suffix: 'm7b5', q: 'm7b5', notes: [0, 3, 6, 10] },
+                            { roman: 'III+maj7', suffix: 'aug', q: 'aug', notes: [0, 4, 8, 11] },
+                            { roman: 'iv7', suffix: 'm7', q: 'min7', notes: [0, 3, 7, 10] },
+                            { roman: 'V7', suffix: '7', q: 'dom7', notes: [0, 4, 7, 10] },
+                            { roman: 'VImaj7', suffix: 'maj7', q: 'maj7', notes: [0, 4, 7, 11] },
+                            { roman: 'vii°7', suffix: 'dim', q: 'dim', notes: [0, 3, 6, 9] }
+                        ]
+                    }
+                };
+
+                const chosen = configs[mode];
+                const list = extension === 'triad' ? chosen.triads : chosen.sevenths;
+
+                return chosen.intervals.map((semi, idx) => {
+                    const chordRootIdx = (rootIdx + semi) % 12;
+                    const item = list[idx];
+                    const noteNames = item.notes.map(nSemi => NOTES_SHARP[(chordRootIdx + nSemi) % 12]);
+                    return {
+                        idx,
+                        chordRootIdx,
+                        roman: item.roman,
+                        name: `${NOTES_SHARP[chordRootIdx]}${item.suffix}`,
+                        q: item.q,
+                        noteNames,
+                        variant: 0
+                    };
+                });
+            }
+
+            let currentCardsData = [];
+
+            function render() {
+                currentCardsData = getHarmonizedData();
+                const grid = document.getElementById('cs-cards-grid');
+                grid.innerHTML = currentCardsData.map((card, idx) => renderSingleCardHTML(card, idx)).join('');
+            }
+
+            function renderSingleCardHTML(card, idx) {
+                const voicing = buildVoicing(card.chordRootIdx, card.q, card.variant);
+                return `
+                    <div id="cs-card-${idx}" class="bg-studio-900 border border-zinc-800 hover:border-zinc-700 rounded-2xl p-4 shadow-lg flex flex-col justify-between transition">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-mono text-xs font-extrabold px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">${card.roman}</span>
+                                <button onclick="ChordScaleModule.toggleVoicing(${idx})" title="Cambiar posición en el mástil"
+                                    class="text-[11px] font-mono text-zinc-400 hover:text-amber-400 bg-zinc-800 px-2 py-0.5 rounded transition">
+                                    ${voicing.shapeLabel} <i class="fa-solid fa-repeat ml-0.5"></i>
+                                </button>
+                            </div>
+                            <h3 class="text-xl font-extrabold text-white text-center my-1">${card.name}</h3>
+                            <p class="text-center font-mono text-xs text-emerald-400 font-semibold mb-2">${card.noteNames.join(' - ')}</p>
+                            <div class="bg-studio-950 rounded-xl py-2 px-1 border border-zinc-800/80 my-2">
+                                ${renderChordBoxSVG(voicing)}
+                            </div>
+                        </div>
+
+                        <button onclick="ChordScaleModule.strumCard(${idx})"
+                            class="mt-2 w-full bg-zinc-800 hover:bg-amber-500 text-zinc-200 hover:text-zinc-950 font-bold text-xs py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-volume-high"></i> Rasguear
+                        </button>
+                    </div>
+                `;
+            }
+
+            function toggleVoicing(idx) {
+                const card = currentCardsData[idx];
+                card.variant = (card.variant + 1) % 2;
+                const el = document.getElementById(`cs-card-${idx}`);
+                if (el) {
+                    el.outerHTML = renderSingleCardHTML(card, idx);
+                }
+                strumCard(idx);
+            }
+
+            function strumCard(idx) {
+                const card = currentCardsData[idx];
+                const voicing = buildVoicing(card.chordRootIdx, card.q, card.variant);
+                AudioEngine.playChord(voicing.midiNotes, 'strum', 2.2);
+                const el = document.getElementById(`cs-card-${idx}`);
+                if (el) {
+                    el.classList.add('ring-2', 'ring-amber-500');
+                    setTimeout(() => el.classList.remove('ring-2', 'ring-amber-500'), 650);
+                }
+            }
+
+            function playAllChords() {
+                AudioEngine.init();
+                currentCardsData.forEach((_, idx) => {
+                    setTimeout(() => strumCard(idx), idx * 950);
+                });
+            }
+
+            return { init, render, setExtension, toggleVoicing, strumCard, playAllChords };
+        })();
+
+        /**
+         * ===================================================================
+         * MODULE 4: EAR TRAINING (NOTES/INTERVALS & CHORD QUALITIES)
+         * ===================================================================
+         */
+        const EarModule = (() => {
+            let mode = 'notes'; // 'notes' | 'chords'
+            let score = 0;
+            let total = 0;
+            let streak = 0;
+            let answered = false;
+
+            let currentTarget = null; // { answerId, label, midiNotes }
+            const REF_MIDI = 60; // C4
+
+            const CHORD_TYPES = [
+                { id: 'maj', label: 'Mayor', intervals: [0, 4, 7], level: 'easy' },
+                { id: 'min', label: 'Menor', intervals: [0, 3, 7], level: 'easy' },
+                { id: 'dim', label: 'Disminuido', intervals: [0, 3, 6], level: 'medium' },
+                { id: 'aug', label: 'Aumentado', intervals: [0, 4, 8], level: 'medium' },
+                { id: 'maj7', label: 'Mayor 7 (Maj7)', intervals: [0, 4, 7, 11], level: 'hard' },
+                { id: 'min7', label: 'Menor 7 (m7)', intervals: [0, 3, 7, 10], level: 'hard' },
+                { id: 'dom7', label: 'Dominante 7 (7)', intervals: [0, 4, 7, 10], level: 'hard' }
+            ];
+
+            const INTERVAL_LABELS = {
+                0: 'Unísono (C)', 1: '2da Menor (C#)', 2: '2da Mayor (D)', 3: '3ra Menor (D#)',
+                4: '3ra Mayor (E)', 5: '4ta Justa (F)', 6: 'Tritono (F#)', 7: '5ta Justa (G)',
+                8: '6ta Menor (G#)', 9: '6ta Mayor (A)', 10: '7ma Menor (A#)', 11: '7ma Mayor (B)'
+            };
+
+            function init() {
+                generateQuestion();
+            }
+
+            function setMode(newMode) {
+                mode = newMode;
+                document.getElementById('ear-mode-notes').className = mode === 'notes'
+                    ? 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 text-zinc-950 transition flex items-center justify-center gap-2'
+                    : 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-zinc-400 hover:text-white transition flex items-center justify-center gap-2';
+                document.getElementById('ear-mode-chords').className = mode === 'chords'
+                    ? 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 text-zinc-950 transition flex items-center justify-center gap-2'
+                    : 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-zinc-400 hover:text-white transition flex items-center justify-center gap-2';
+
+                document.getElementById('ear-ref-btn').classList.toggle('hidden', mode !== 'notes');
+                document.getElementById('ear-chord-playback-opt').classList.toggle('hidden', mode !== 'chords');
+
+                resetQuestion();
+            }
+
+            function resetQuestion() {
+                generateQuestion();
+            }
+
+            function generateQuestion() {
+                answered = false;
+                const diff = document.getElementById('ear-difficulty').value;
+                document.getElementById('ear-next-btn').classList.add('hidden');
+                document.getElementById('ear-play-btn-text').textContent = 'Escuchar Pregunta';
+                const fb = document.getElementById('ear-feedback-banner');
+                fb.textContent = 'Escucha atentamente y selecciona la respuesta correcta';
+                fb.className = 'mt-2 text-sm font-semibold text-zinc-400 min-h-[24px]';
+
+                const optionsGrid = document.getElementById('ear-options-grid');
+
+                if (mode === 'notes') {
+                    document.getElementById('ear-prompt-badge').textContent = 'Modo A: Reconocimiento de Notas / Intervalos';
+                    document.getElementById('ear-question-title').textContent = 'Suena la nota base Do (C) seguida de la nota objetivo:';
+
+                    const naturalSemis = [0, 2, 4, 5, 7, 9, 11];
+                    const allSemis = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+                    const pool = diff === 'easy' ? naturalSemis : allSemis;
+
+                    const chosenSemi = pool[Math.floor(Math.random() * pool.length)];
+                    const octaveShift = diff === 'hard' && Math.random() > 0.5 ? 12 : 0;
+                    const targetMidi = REF_MIDI + chosenSemi + octaveShift;
+
+                    currentTarget = {
+                        answerId: String(chosenSemi),
+                        label: `${NOTES_SHARP[chosenSemi]} — ${INTERVAL_LABELS[chosenSemi]}`,
+                        midiNotes: [targetMidi]
+                    };
+
+                    optionsGrid.className = 'grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 pt-4 max-w-2xl mx-auto';
+                    optionsGrid.innerHTML = pool.map(semi => {
+                        const nName = NOTES_SHARP[semi];
+                        return `
+                            <button id="ear-opt-${semi}" onclick="EarModule.submitAnswer('${semi}')"
+                                class="ear-opt-btn bg-studio-950 hover:bg-zinc-800 border border-zinc-700 hover:border-amber-500 rounded-xl p-3 transition flex flex-col items-center">
+                                <span class="text-lg font-extrabold text-white">${nName}</span>
+                                <span class="text-[11px] font-mono text-zinc-400 mt-0.5">${NOTES_ES[nName]}</span>
+                            </button>
+                        `;
+                    }).join('');
+
+                } else {
+                    document.getElementById('ear-prompt-badge').textContent = 'Modo B: Reconocimiento de Acordes';
+                    document.getElementById('ear-question-title').textContent = '¿Qué tipo o cualidad de acorde está sonando?';
+
+                    let pool = CHORD_TYPES.filter(c => c.level === 'easy');
+                    if (diff === 'medium') pool = CHORD_TYPES.filter(c => c.level !== 'hard');
+                    if (diff === 'hard') pool = CHORD_TYPES;
+
+                    const chosenType = pool[Math.floor(Math.random() * pool.length)];
+                    const randomRoot = 48 + Math.floor(Math.random() * 12); // C3..B3
+                    const midiNotes = chosenType.intervals.map(i => randomRoot + i);
+
+                    currentTarget = {
+                        answerId: chosenType.id,
+                        label: `${NOTES_SHARP[randomRoot % 12]} ${chosenType.label}`,
+                        midiNotes
+                    };
+
+                    optionsGrid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-4 max-w-2xl mx-auto';
+                    optionsGrid.innerHTML = pool.map(c => `
+                        <button id="ear-opt-${c.id}" onclick="EarModule.submitAnswer('${c.id}')"
+                            class="ear-opt-btn bg-studio-950 hover:bg-zinc-800 border border-zinc-700 hover:border-amber-500 rounded-xl py-3.5 px-3 transition font-bold text-sm text-white">
+                            ${c.label}
+                        </button>
+                    `).join('');
+                }
+            }
+
+            function playReferenceNote() {
+                AudioEngine.playNote(REF_MIDI, 1.4, 0, 0.8);
+            }
+
+            function playCurrentQuestion(chordStyle = 'strum') {
+                AudioEngine.init();
+                document.getElementById('ear-play-btn-text').textContent = 'Repetir Sonido';
+                if (mode === 'notes') {
+                    // Play C4 reference then target note
+                    AudioEngine.playNote(REF_MIDI, 0.9, 0, 0.75);
+                    AudioEngine.playNote(currentTarget.midiNotes[0], 1.6, 0.85, 0.85);
+                } else {
+                    AudioEngine.playChord(currentTarget.midiNotes, chordStyle, 2.2);
+                }
+            }
+
+            function submitAnswer(chosenId) {
+                if (answered) return;
+                answered = true;
+                total++;
+
+                const isCorrect = chosenId === currentTarget.answerId;
+                const fb = document.getElementById('ear-feedback-banner');
+                const chosenBtn = document.getElementById(`ear-opt-${chosenId}`);
+                const correctBtn = document.getElementById(`ear-opt-${currentTarget.answerId}`);
+
+                if (isCorrect) {
+                    score++;
+                    streak++;
+                    fb.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i> ¡Correcto! Era <span class="underline">${currentTarget.label}</span>`;
+                    fb.className = 'mt-2 text-sm font-bold text-emerald-400 min-h-[24px]';
+                    if (chosenBtn) {
+                        chosenBtn.classList.remove('bg-studio-950', 'border-zinc-700');
+                        chosenBtn.classList.add('bg-emerald-500/20', 'border-emerald-500', 'ring-2', 'ring-emerald-500');
+                    }
+                } else {
+                    streak = 0;
+                    fb.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1.5"></i> Incorrecto. La respuesta correcta era <span class="underline">${currentTarget.label}</span>`;
+                    fb.className = 'mt-2 text-sm font-bold text-rose-400 min-h-[24px]';
+                    if (chosenBtn) {
+                        chosenBtn.classList.remove('bg-studio-950', 'border-zinc-700');
+                        chosenBtn.classList.add('bg-rose-500/20', 'border-rose-500');
+                    }
+                    if (correctBtn) {
+                        correctBtn.classList.remove('bg-studio-950', 'border-zinc-700');
+                        correctBtn.classList.add('bg-emerald-500/20', 'border-emerald-500', 'ring-2', 'ring-emerald-500');
+                    }
+                }
+
+                // Update Stats
+                const pct = Math.round((score / total) * 100);
+                document.getElementById('ear-stat-score').textContent = `${score}/${total}`;
+                document.getElementById('ear-stat-accuracy').textContent = `${pct}%`;
+                document.getElementById('ear-stat-streak').textContent = `${streak} 🔥`;
+
+                document.getElementById('ear-next-btn').classList.remove('hidden');
+            }
+
+            function nextQuestion() {
+                generateQuestion();
+                playCurrentQuestion();
+            }
+
+            return { init, setMode, resetQuestion, playReferenceNote, playCurrentQuestion, submitAnswer, nextQuestion };
+        })();
+
+        /**
+         * INITIALIZE ALL MODULES ON WINDOW LOAD
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            FretboardModule.init();
+            CircleModule.init();
+            ChordScaleModule.init();
+            EarModule.init();
+        });
+    </script>
+</body>
+</html>
